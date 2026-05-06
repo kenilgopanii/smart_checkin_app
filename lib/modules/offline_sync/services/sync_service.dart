@@ -17,6 +17,7 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:uuid/uuid.dart';
 import '../../../shared/constants/app_constants.dart';
+import '../../firebase/services/firebase_service.dart';
 
 // ─── Sync status for a single queue item ─────────────────────
 enum SyncItemStatus { pending, inProgress, synced, failed }
@@ -207,16 +208,12 @@ class SyncService {
     await _queue.put(id, updated);
   }
 
-  // ── Firebase upload stub ──────────────────────────────────
-  // Replace this with real Firestore calls, e.g.:
-  //   FirebaseFirestore.instance
-  //       .collection(item['entityType'])
-  //       .doc(item['entityId'])
-  //       .set(jsonDecode(item['payload']));
+  // ── Firebase upload ───────────────────────────────────────
   Future<void> _uploadToFirebase(Map<String, dynamic> item) async {
-    // Simulate network latency in dev
-    await Future.delayed(const Duration(milliseconds: 120));
-    // TODO: replace with real Firebase write
-    // throw Exception('Firebase not configured'); // uncomment to test retry
+    // Import needed at top: import '../../firebase/services/firebase_service.dart';
+    // Instead of passing the service via DI (which requires refactoring),
+    // we can instantiate or use a singleton since this is backend logic.
+    final firebaseService = FirebaseService();
+    await firebaseService.processSyncItem(item);
   }
 }
