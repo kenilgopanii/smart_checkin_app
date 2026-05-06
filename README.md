@@ -24,15 +24,6 @@ It prevents duplicate entries, enforces venue capacity limits via real-time dash
 - **Comprehensive Logs & Search**: A fully searchable, filterable (QR vs Manual, Success vs Duplicate) live audit trail of every entry.
 - **Modern Glassmorphism UI**: High-end Material 3 implementation with staggered animations (`flutter_animate`) and a cohesive 'Deep Indigo' dark mode.
 
----
-
-## 📸 Screenshots
-
-| Dashboard | QR Scanner | Setup Event | Check-in Logs |
-| :---: | :---: | :---: | :---: |
-| *(Add dashboard.png here)* | *(Add scanner.png here)* | *(Add setup.png here)* | *(Add logs.png here)* |
-
----
 
 ## 🛠 Tech Stack
 
