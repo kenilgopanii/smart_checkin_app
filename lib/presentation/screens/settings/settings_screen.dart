@@ -47,7 +47,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Future<void> _checkConnectivity() async {
     final results = await Connectivity().checkConnectivity();
     setState(() {
-      _isOnline = !results.contains(ConnectivityResult.none) && results.isNotEmpty;
+      _isOnline =
+          !results.contains(ConnectivityResult.none) && results.isNotEmpty;
     });
   }
 
@@ -74,14 +75,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.surface,
-        title: const Text('Sign Out',
-            style: TextStyle(fontFamily: 'Poppins', color: AppColors.textPrimary)),
-        content: const Text('Are you sure you want to sign out?',
-            style: TextStyle(fontFamily: 'Poppins', color: AppColors.textSecondary)),
+        title: const Text(
+          'Sign Out',
+          style: TextStyle(fontFamily: 'Poppins', color: AppColors.textPrimary),
+        ),
+        content: const Text(
+          'Are you sure you want to sign out?',
+          style: TextStyle(
+            fontFamily: 'Poppins',
+            color: AppColors.textSecondary,
+          ),
+        ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel')),
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
             style: ElevatedButton.styleFrom(backgroundColor: AppColors.error),
@@ -111,10 +120,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         padding: const EdgeInsets.all(16),
         children: [
           // Profile Card
-          _ProfileCard(name: _name, email: _email, org: _org)
-              .animate()
-              .fadeIn(duration: 400.ms)
-              .slideY(begin: 0.2, end: 0),
+          _ProfileCard(
+            name: _name,
+            email: _email,
+            org: _org,
+          ).animate().fadeIn(duration: 400.ms).slideY(begin: 0.2, end: 0),
 
           const SizedBox(height: 20),
           _sectionLabel('Connectivity'),
@@ -133,11 +143,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ? const SizedBox(
                     width: 16,
                     height: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2))
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
                 : Icon(
                     _isOnline! ? Icons.circle : Icons.circle,
                     color: _isOnline! ? AppColors.success : AppColors.error,
-                    size: 10),
+                    size: 10,
+                  ),
           ).animate(delay: 100.ms).fadeIn(),
 
           // Sync now
@@ -152,9 +164,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ? const SizedBox(
                     width: 20,
                     height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2))
-                : const Icon(Icons.chevron_right_rounded,
-                    color: AppColors.textHint),
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(
+                    Icons.chevron_right_rounded,
+                    color: AppColors.textHint,
+                  ),
             onTap: _isOnline == true ? _syncNow : null,
           ).animate(delay: 150.ms).fadeIn(),
 
@@ -166,7 +181,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             subtitle: 'Sync automatically when online',
             trailing: Switch(
               value: _autoSync,
-              activeColor: AppColors.primary,
+              activeThumbColor: AppColors.primary,
               onChanged: (v) async {
                 setState(() => _autoSync = v);
                 final prefs = await SharedPreferences.getInstance();
@@ -217,10 +232,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               '${AppConstants.appName} • Built with Flutter & Hive\nOffline-first Event Management',
               textAlign: TextAlign.center,
               style: const TextStyle(
-                  fontFamily: 'Poppins',
-                  fontSize: 11,
-                  color: AppColors.textHint,
-                  height: 1.6),
+                fontFamily: 'Poppins',
+                fontSize: 11,
+                color: AppColors.textHint,
+                height: 1.6,
+              ),
             ),
           ).animate(delay: 450.ms).fadeIn(),
         ],
@@ -258,8 +274,11 @@ class _ProfileCard extends StatelessWidget {
   final String name;
   final String email;
   final String org;
-  const _ProfileCard(
-      {required this.name, required this.email, required this.org});
+  const _ProfileCard({
+    required this.name,
+    required this.email,
+    required this.org,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -267,10 +286,7 @@ class _ProfileCard extends StatelessWidget {
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [
-            Color(0xFF1E1040),
-            Color(0xFF1A2040),
-          ],
+          colors: [Color(0xFF1E1040), Color(0xFF1A2040)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -285,10 +301,11 @@ class _ProfileCard extends StatelessWidget {
             child: Text(
               name.isNotEmpty ? name[0].toUpperCase() : '?',
               style: const TextStyle(
-                  fontFamily: 'Poppins',
-                  fontWeight: FontWeight.w700,
-                  fontSize: 24,
-                  color: AppColors.primary),
+                fontFamily: 'Poppins',
+                fontWeight: FontWeight.w700,
+                fontSize: 24,
+                color: AppColors.primary,
+              ),
             ),
           ),
           const SizedBox(width: 14),
@@ -296,24 +313,33 @@ class _ProfileCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(name,
-                    style: const TextStyle(
-                        fontFamily: 'Poppins',
-                        fontWeight: FontWeight.w600,
-                        fontSize: 16,
-                        color: AppColors.textPrimary)),
+                Text(
+                  name,
+                  style: const TextStyle(
+                    fontFamily: 'Poppins',
+                    fontWeight: FontWeight.w600,
+                    fontSize: 16,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
                 const SizedBox(height: 2),
-                Text(email,
-                    style: const TextStyle(
-                        fontFamily: 'Poppins',
-                        fontSize: 12,
-                        color: AppColors.textSecondary)),
+                Text(
+                  email,
+                  style: const TextStyle(
+                    fontFamily: 'Poppins',
+                    fontSize: 12,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
                 const SizedBox(height: 2),
-                Text(org,
-                    style: const TextStyle(
-                        fontFamily: 'Poppins',
-                        fontSize: 11,
-                        color: AppColors.textHint)),
+                Text(
+                  org,
+                  style: const TextStyle(
+                    fontFamily: 'Poppins',
+                    fontSize: 11,
+                    color: AppColors.textHint,
+                  ),
+                ),
               ],
             ),
           ),
@@ -360,21 +386,30 @@ class _SettingsTile extends StatelessWidget {
           ),
           child: Icon(icon, color: iconColor, size: 18),
         ),
-        title: Text(title,
-            style: const TextStyle(
-                fontFamily: 'Poppins',
-                fontSize: 13,
-                fontWeight: FontWeight.w500,
-                color: AppColors.textPrimary)),
-        subtitle: Text(subtitle,
-            style: const TextStyle(
-                fontFamily: 'Poppins',
-                fontSize: 11,
-                color: AppColors.textHint)),
-        trailing: trailing ??
+        title: Text(
+          title,
+          style: const TextStyle(
+            fontFamily: 'Poppins',
+            fontSize: 13,
+            fontWeight: FontWeight.w500,
+            color: AppColors.textPrimary,
+          ),
+        ),
+        subtitle: Text(
+          subtitle,
+          style: const TextStyle(
+            fontFamily: 'Poppins',
+            fontSize: 11,
+            color: AppColors.textHint,
+          ),
+        ),
+        trailing:
+            trailing ??
             (onTap != null
-                ? const Icon(Icons.chevron_right_rounded,
-                    color: AppColors.textHint)
+                ? const Icon(
+                    Icons.chevron_right_rounded,
+                    color: AppColors.textHint,
+                  )
                 : null),
       ),
     );

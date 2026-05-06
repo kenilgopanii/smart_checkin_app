@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/constants/app_constants.dart';
 import '../../providers/app_providers.dart';
 
 class EventSetupScreen extends ConsumerStatefulWidget {
@@ -54,7 +53,13 @@ class _EventSetupScreenState extends ConsumerState<EventSetupScreen> {
       initialTime: TimeOfDay.fromDateTime(isStart ? _startTime : _endTime),
     );
     if (time == null) return;
-    final dt = DateTime(date.year, date.month, date.day, time.hour, time.minute);
+    final dt = DateTime(
+      date.year,
+      date.month,
+      date.day,
+      time.hour,
+      time.minute,
+    );
     setState(() {
       if (isStart) {
         _startTime = dt;
@@ -71,7 +76,9 @@ class _EventSetupScreenState extends ConsumerState<EventSetupScreen> {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _loading = true);
     try {
-      await ref.read(eventsProvider.notifier).create(
+      await ref
+          .read(eventsProvider.notifier)
+          .create(
             name: _nameCtrl.text.trim(),
             description: _descCtrl.text.trim(),
             venue: _venueCtrl.text.trim(),
@@ -112,19 +119,34 @@ class _EventSetupScreenState extends ConsumerState<EventSetupScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _section('Event Details'),
-              _buildField(_nameCtrl, 'Event Name', Icons.event_rounded,
-                  delay: 50.ms),
-              const SizedBox(height: 12),
-              _buildField(_descCtrl, 'Description', Icons.description_outlined,
-                  maxLines: 3, delay: 100.ms),
-              const SizedBox(height: 12),
-              _buildField(_venueCtrl, 'Venue / Location',
-                  Icons.location_on_outlined,
-                  delay: 150.ms),
+              _buildField(
+                _nameCtrl,
+                'Event Name',
+                Icons.event_rounded,
+                delay: 50.ms,
+              ),
               const SizedBox(height: 12),
               _buildField(
-                  _organizerCtrl, 'Organizer Name', Icons.person_pin_outlined,
-                  delay: 200.ms),
+                _descCtrl,
+                'Description',
+                Icons.description_outlined,
+                maxLines: 3,
+                delay: 100.ms,
+              ),
+              const SizedBox(height: 12),
+              _buildField(
+                _venueCtrl,
+                'Venue / Location',
+                Icons.location_on_outlined,
+                delay: 150.ms,
+              ),
+              const SizedBox(height: 12),
+              _buildField(
+                _organizerCtrl,
+                'Organizer Name',
+                Icons.person_pin_outlined,
+                delay: 200.ms,
+              ),
 
               const SizedBox(height: 24),
               _section('Schedule'),
@@ -149,11 +171,16 @@ class _EventSetupScreenState extends ConsumerState<EventSetupScreen> {
                 controller: _capacityCtrl,
                 keyboardType: TextInputType.number,
                 style: const TextStyle(
-                    color: AppColors.textPrimary, fontFamily: 'Poppins'),
+                  color: AppColors.textPrimary,
+                  fontFamily: 'Poppins',
+                ),
                 decoration: const InputDecoration(
                   labelText: 'Maximum Participants',
-                  prefixIcon: Icon(Icons.people_outline_rounded,
-                      color: AppColors.textSecondary, size: 20),
+                  prefixIcon: Icon(
+                    Icons.people_outline_rounded,
+                    color: AppColors.textSecondary,
+                    size: 20,
+                  ),
                 ),
                 validator: (v) {
                   final n = int.tryParse(v ?? '');
@@ -172,20 +199,25 @@ class _EventSetupScreenState extends ConsumerState<EventSetupScreen> {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primary,
                     shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16)),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
                   ),
                   child: _loading
                       ? const SizedBox(
                           width: 22,
                           height: 22,
                           child: CircularProgressIndicator(
-                              color: Colors.white, strokeWidth: 2.5))
+                            color: Colors.white,
+                            strokeWidth: 2.5,
+                          ),
+                        )
                       : Text(
                           _isEditing ? 'Save Changes' : 'Create Event',
                           style: const TextStyle(
-                              fontFamily: 'Poppins',
-                              fontWeight: FontWeight.w600,
-                              fontSize: 16),
+                            fontFamily: 'Poppins',
+                            fontWeight: FontWeight.w600,
+                            fontSize: 16,
+                          ),
                         ),
                 ),
               ).animate(delay: 400.ms).fadeIn().slideY(begin: 0.3, end: 0),
@@ -222,7 +254,10 @@ class _EventSetupScreenState extends ConsumerState<EventSetupScreen> {
     return TextFormField(
       controller: ctrl,
       maxLines: maxLines,
-      style: const TextStyle(color: AppColors.textPrimary, fontFamily: 'Poppins'),
+      style: const TextStyle(
+        color: AppColors.textPrimary,
+        fontFamily: 'Poppins',
+      ),
       decoration: InputDecoration(
         labelText: label,
         prefixIcon: maxLines == 1
@@ -238,8 +273,11 @@ class _DateTimeTile extends StatelessWidget {
   final String label;
   final DateTime dateTime;
   final VoidCallback onTap;
-  const _DateTimeTile(
-      {required this.label, required this.dateTime, required this.onTap});
+  const _DateTimeTile({
+    required this.label,
+    required this.dateTime,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -254,30 +292,40 @@ class _DateTimeTile extends StatelessWidget {
         ),
         child: Row(
           children: [
-            const Icon(Icons.access_time_rounded,
-                size: 20, color: AppColors.textSecondary),
+            const Icon(
+              Icons.access_time_rounded,
+              size: 20,
+              color: AppColors.textSecondary,
+            ),
             const SizedBox(width: 12),
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(label,
-                    style: const TextStyle(
-                        fontFamily: 'Poppins',
-                        fontSize: 11,
-                        color: AppColors.textHint)),
+                Text(
+                  label,
+                  style: const TextStyle(
+                    fontFamily: 'Poppins',
+                    fontSize: 11,
+                    color: AppColors.textHint,
+                  ),
+                ),
                 Text(
                   DateFormat('EEE, dd MMM yyyy  •  hh:mm a').format(dateTime),
                   style: const TextStyle(
-                      fontFamily: 'Poppins',
-                      fontSize: 13,
-                      fontWeight: FontWeight.w500,
-                      color: AppColors.textPrimary),
+                    fontFamily: 'Poppins',
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.textPrimary,
+                  ),
                 ),
               ],
             ),
             const Spacer(),
-            const Icon(Icons.chevron_right_rounded,
-                color: AppColors.textHint, size: 20),
+            const Icon(
+              Icons.chevron_right_rounded,
+              color: AppColors.textHint,
+              size: 20,
+            ),
           ],
         ),
       ),

@@ -7,7 +7,6 @@
 //
 // Used by: CheckinScreen (QR tab) and any future QR generation screen.
 
-import 'dart:async';
 import 'package:uuid/uuid.dart';
 
 class QrService {
