@@ -6,7 +6,7 @@
 // StateNotifier triggers UI rebuilds automatically on data changes.
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../models/event_model.dart';
+import '../../../data/models/event_model.dart';
 import '../services/event_service.dart';
 
 // ── Service provider ──────────────────────────────────────────────
@@ -26,6 +26,15 @@ class EventsNotifier extends StateNotifier<AsyncValue<List<EventModel>>> {
       state = AsyncData(_svc.getAll());
     } catch (e, st) {
       state = AsyncError(e, st);
+    }
+  }
+
+  void addMockEvent(EventModel event) {
+    if (state is AsyncData) {
+      final currentList = state.value!;
+      state = AsyncData([event, ...currentList]);
+    } else {
+      state = AsyncData([event]);
     }
   }
 

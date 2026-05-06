@@ -1,10 +1,10 @@
-// lib/features/events/screens/events_list_screen.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../../core/theme/app_theme.dart';
 import '../providers/event_provider.dart';
+import '../../auth/providers/auth_provider.dart';
 
 class EventsListScreen extends ConsumerWidget {
   const EventsListScreen({super.key});
@@ -12,6 +12,8 @@ class EventsListScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final asyncEvents = ref.watch(eventsProvider);
+    final authState = ref.watch(authProvider);
+    final isOrganizer = authState.user?.role == UserRole.organizer;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -22,6 +24,15 @@ class EventsListScreen extends ConsumerWidget {
             style: TextStyle(fontFamily: 'Poppins',
                 fontWeight: FontWeight.w700, fontSize: 20,
                 color: AppColors.textPrimary)),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.logout, color: AppColors.textPrimary),
+            onPressed: () {
+              ref.read(authProvider.notifier).logout();
+              context.go('/login');
+            },
+          ),
+        ],
       ),
       body: asyncEvents.when(
         loading: () => const Center(
@@ -33,7 +44,7 @@ class EventsListScreen extends ConsumerWidget {
         ),
         data: (events) {
           if (events.isEmpty) {
-            return _EmptyState();
+            return _EmptyState(isOrganizer: isOrganizer);
           }
           return ListView.builder(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 80),
@@ -41,25 +52,54 @@ class EventsListScreen extends ConsumerWidget {
             itemBuilder: (ctx, i) {
               final ev = events[i];
               return _EventCard(
-                eventName: ev.eventName,
-                date: ev.eventDate,
+                eventName: ev.name,
+                date: ev.startTime,
                 capacity: ev.maxCapacity,
                 checkedIn: ev.checkedInCount,
                 onTap: () {
-                  context.go('/event/${ev.id}/dashboard?name=${Uri.encodeComponent(ev.eventName)}');
+                  if (isOrganizer) {
+                    context.go('/event/${ev.id}/dashboard?name=${Uri.encodeComponent(ev.name)}');
+                  } else {
+                    context.go('/event/${ev.id}/checkin?name=${Uri.encodeComponent(ev.name)}');
+                  }
                 },
               );
             },
           );
         },
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: AppColors.primary,
-        onPressed: () => context.push('/create-event'),
-        icon: const Icon(Icons.add_rounded, color: Colors.white),
-        label: const Text('New Event',
-            style: TextStyle(fontFamily: 'Poppins',
-                fontWeight: FontWeight.w600, color: Colors.white)),
+      floatingActionButton: isOrganizer 
+        ? FloatingActionButton.extended(
+            backgroundColor: AppColors.primary,
+            onPressed: () => context.push('/create-event'),
+            icon: const Icon(Icons.add_rounded, color: Colors.white),
+            label: const Text('New Event',
+                style: TextStyle(fontFamily: 'Poppins',
+                    fontWeight: FontWeight.w600, color: Colors.white)),
+          )
+        : null,
+    );
+  }
+}
+
+class _EmptyState extends StatelessWidget {
+  final bool isOrganizer;
+  const _EmptyState({required this.isOrganizer});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.event_busy, size: 64, color: AppColors.textSecondary.withOpacity(0.5)),
+          const SizedBox(height: 16),
+          const Text('No events found.', style: TextStyle(color: AppColors.textSecondary, fontSize: 16, fontFamily: 'Poppins')),
+          if (isOrganizer) ...[
+            const SizedBox(height: 8),
+            const Text('Tap + to create a new event.', style: TextStyle(color: AppColors.textSecondary, fontFamily: 'Poppins')),
+          ],
+        ],
       ),
     );
   }
@@ -119,25 +159,4 @@ class _EventCard extends StatelessWidget {
   }
 }
 
-class _EmptyState extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(Icons.event_busy_rounded, size: 64, color: AppColors.textHint),
-          const SizedBox(height: 16),
-          const Text('No Events Yet',
-              style: TextStyle(fontFamily: 'Poppins',
-                  fontWeight: FontWeight.w700, fontSize: 18,
-                  color: AppColors.textPrimary)),
-          const SizedBox(height: 8),
-          const Text('Create an event to get started',
-              style: TextStyle(fontFamily: 'Poppins',
-                  fontSize: 13, color: AppColors.textSecondary)),
-        ],
-      ),
-    );
-  }
-}
+// End of file

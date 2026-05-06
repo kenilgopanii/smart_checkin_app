@@ -1,35 +1,39 @@
 // lib/features/events/services/event_service.dart
-//
-// PURPOSE: Business logic for event CRUD and status transitions.
-// The service is the single source of mutation — it reads from and
-// writes to Hive and enqueues sync operations when offline.
-// Providers call this service; screens never touch Hive directly.
 
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:uuid/uuid.dart';
-import '../models/event_model.dart';
+import '../../../data/models/event_model.dart';
 import '../../../shared/constants/app_constants.dart';
 
 class EventService {
   final _uuid = const Uuid();
 
-  Box<EventModel> get _box => Hive.box<EventModel>(AppConstants.eventsBox);
+  Box get _box => Hive.box(AppConstants.eventsBox);
 
-  // ── READ ──────────────────────────────────────────────────────
-  List<EventModel> getAll() => _box.values.toList()
-    ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
-
-  EventModel? getById(String id) {
-    try { return _box.values.firstWhere((e) => e.id == id); }
-    catch (_) { return null; }
+  // --- READ --------------------------------------------------------
+  List<EventModel> getAll() {
+    final maps = _box.values.cast<Map>();
+    final events = maps.map((m) => EventModel.fromMap(Map<String, dynamic>.from(m))).toList();
+    events.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return events;
   }
 
-  List<EventModel> getActive() =>
-      _box.values.where((e) => e.status == 'active').toList();
+  EventModel? getById(String id) {
+    try { 
+      final maps = _box.values.cast<Map>();
+      final match = maps.firstWhere((e) => e['id'] == id);
+      return EventModel.fromMap(Map<String, dynamic>.from(match));
+    } catch (_) { return null; }
+  }
+
+  List<EventModel> getActive() {
+    final maps = _box.values.cast<Map>();
+    return maps.where((e) => e['status'] == 'active').map((m) => EventModel.fromMap(Map<String, dynamic>.from(m))).toList();
+  }
 
   Stream<BoxEvent> watchBox() => _box.watch();
 
-  // ── CREATE ────────────────────────────────────────────────────
+  // --- CREATE ------------------------------------------------------
   Future<EventModel> create({
     required String name, required String description,
     required String venue, required String organizerName,
@@ -44,36 +48,36 @@ class EventService {
       status: 'upcoming', isOfflineCreated: true,
       createdAt: DateTime.now(),
     );
-    await _box.put(model.id, model);
+    await _box.put(model.id, model.toMap());
     return model;
   }
 
-  // ── UPDATE ────────────────────────────────────────────────────
-  Future<void> update(EventModel model) => _box.put(model.id, model);
+  // --- UPDATE ------------------------------------------------------
+  Future<void> update(EventModel model) => _box.put(model.id, model.toMap());
 
-  // ── STATUS TRANSITIONS ────────────────────────────────────────
+  // --- STATUS TRANSITIONS ------------------------------------------
   Future<void> activate(String id) async {
     final m = getById(id);
     if (m == null) return;
     m.status = 'active';
-    await m.save();
+    await update(m);
   }
 
   Future<void> complete(String id) async {
     final m = getById(id);
     if (m == null) return;
     m.status = 'completed';
-    await m.save();
+    await update(m);
   }
 
-  // ── INCREMENT CHECK-IN COUNT ──────────────────────────────────
+  // --- INCREMENT CHECK-IN COUNT ------------------------------------
   Future<void> incrementCount(String eventId) async {
     final m = getById(eventId);
     if (m == null) return;
     m.checkedInCount += 1;
-    await m.save();
+    await update(m);
   }
 
-  // ── DELETE ────────────────────────────────────────────────────
+  // --- DELETE ------------------------------------------------------
   Future<void> delete(String id) => _box.delete(id);
 }

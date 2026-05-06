@@ -5,7 +5,7 @@ import '../../../core/constants/app_constants.dart';
 
 
 class HiveEventDataSource {
-  Box<EventModel> get _box => Hive.box<EventModel>(AppConstants.eventsBox);
+  Box get _box => Hive.box(AppConstants.eventsBox);
 
   List<EventModel> getAllEvents() {
     return _box.values.toList()

@@ -1,14 +1,14 @@
-// lib/features/logs/screens/logs_screen.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'dart:ui';
 import '../providers/logs_provider.dart';
 import '../../../core/theme/app_theme.dart';
 
 class LogsScreen extends ConsumerStatefulWidget {
-  final String? eventId; // null = show all
-  final String  eventName;
+  final String? eventId;
+  final String eventName;
 
   const LogsScreen({
     super.key,
@@ -22,9 +22,7 @@ class LogsScreen extends ConsumerStatefulWidget {
 
 class _LogsScreenState extends ConsumerState<LogsScreen> {
   final _searchCtrl = TextEditingController();
-  final _scrollCtrl = ScrollController();
 
-  // resolve which provider to use
   LogsNotifier get _notifier => widget.eventId != null
       ? ref.read(logsProvider(widget.eventId!).notifier)
       : ref.read(allLogsProvider.notifier);
@@ -34,535 +32,302 @@ class _LogsScreenState extends ConsumerState<LogsScreen> {
       : ref.watch(allLogsProvider);
 
   @override
-  void dispose() {
-    _searchCtrl.dispose();
-    _scrollCtrl.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     final state = _watchState();
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: _buildAppBar(state),
-      body: Column(children: [
-        // ── Search bar ──────────────────────────────────────
-        _SearchBar(
-          controller: _searchCtrl,
-          onChanged: _notifier.setQuery,
-          onClear: () {
-            _searchCtrl.clear();
-            _notifier.clearSearch();
-          },
-        ).animate().fadeIn(duration: 300.ms).slideY(begin: -0.1),
-
-        // ── Stats strip ─────────────────────────────────────
-        if (!state.isLoading)
-          _StatsStrip(state: state)
-              .animate().fadeIn(delay: 100.ms, duration: 300.ms),
-
-        // ── Filter chips ─────────────────────────────────────
-        _FilterRow(
-          current: state.filter,
-          onSelect: _notifier.setFilter,
-        ).animate().fadeIn(delay: 150.ms, duration: 300.ms),
-
-        const Divider(height: 1, color: AppColors.glassBorder),
-
-        // ── List ─────────────────────────────────────────────
-        Expanded(
-          child: state.isLoading
-              ? const Center(
-                  child: CircularProgressIndicator(color: AppColors.primary))
-              : state.filtered.isEmpty
-                  ? _EmptyState(
-                      query: state.query,
-                      filter: state.filter,
-                      onClear: () {
-                        _searchCtrl.clear();
-                        _notifier.clearSearch();
-                        _notifier.setFilter(LogFilter.all);
-                      },
-                    )
-                  : RefreshIndicator(
-                      color: AppColors.primary,
-                      backgroundColor: AppColors.surface,
-                      onRefresh: () async => _notifier.refresh(),
-                      child: ListView.builder(
-                        controller: _scrollCtrl,
-                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                        itemCount: state.filtered.length,
-                        itemBuilder: (ctx, i) {
-                          final entry = state.filtered[i];
-                          return _LogTile(
-                            entry: entry,
-                            query: state.query,
-                            showEvent: widget.eventId == null,
-                          )
-                              .animate()
-                              .fadeIn(
-                                delay: (i * 30).clamp(0, 300).ms,
-                                duration: 250.ms,
-                              )
-                              .slideX(begin: 0.05);
-                        },
-                      ),
-                    ),
-        ),
-      ]),
-    );
-  }
-
-  AppBar _buildAppBar(LogsState state) => AppBar(
-    backgroundColor: AppColors.background,
-    elevation: 0,
-    leading: IconButton(
-      icon: const Icon(Icons.arrow_back_ios_new_rounded,
-          color: AppColors.textPrimary, size: 20),
-      onPressed: () => Navigator.of(context).pop(),
-    ),
-    title: Column(crossAxisAlignment: CrossAxisAlignment.center, children: [
-      const Text('Attendance Logs',
-          style: TextStyle(fontFamily: 'Poppins',
-              fontWeight: FontWeight.w700, fontSize: 17,
-              color: AppColors.textPrimary)),
-      Text(widget.eventName,
-          style: const TextStyle(fontFamily: 'Poppins',
-              fontSize: 11, color: AppColors.textSecondary)),
-    ]),
-    actions: [
-      IconButton(
-        icon: const Icon(Icons.refresh_rounded, color: AppColors.primary),
-        onPressed: _notifier.refresh,
-        tooltip: 'Refresh',
-      ),
-    ],
-  );
-}
-
-// ─────────────────────────────────────────────────────────────
-// Search bar
-// ─────────────────────────────────────────────────────────────
-class _SearchBar extends StatelessWidget {
-  final TextEditingController controller;
-  final ValueChanged<String> onChanged;
-  final VoidCallback onClear;
-
-  const _SearchBar({
-    required this.controller,
-    required this.onChanged,
-    required this.onClear,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-      child: TextField(
-        controller: controller,
-        onChanged: onChanged,
-        style: const TextStyle(
-            fontFamily: 'Poppins', fontSize: 14,
-            color: AppColors.textPrimary),
-        decoration: InputDecoration(
-          hintText: 'Search by name or student ID…',
-          hintStyle: const TextStyle(
-              fontFamily: 'Poppins', fontSize: 13,
-              color: AppColors.textHint),
-          prefixIcon: const Icon(Icons.search_rounded,
-              color: AppColors.primary, size: 22),
-          suffixIcon: controller.text.isNotEmpty
-              ? IconButton(
-                  icon: const Icon(Icons.close_rounded,
-                      color: AppColors.textHint, size: 20),
-                  onPressed: onClear,
-                )
-              : null,
-          filled: true,
-          fillColor: AppColors.surfaceVariant,
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: const BorderSide(color: AppColors.glassBorder),
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: const BorderSide(color: AppColors.glassBorder, width: 0.8),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: const BorderSide(color: AppColors.primary, width: 2),
-          ),
-          contentPadding: const EdgeInsets.symmetric(vertical: 14),
-        ),
-      ),
-    );
-  }
-}
-
-// ─────────────────────────────────────────────────────────────
-// Stats strip
-// ─────────────────────────────────────────────────────────────
-class _StatsStrip extends StatelessWidget {
-  final LogsState state;
-  const _StatsStrip({required this.state});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      child: Row(children: [
-        _Chip(label: '${state.totalCount} total',
-            color: AppColors.primary),
-        const SizedBox(width: 8),
-        _Chip(label: '${state.successCount} success',
-            color: AppColors.success),
-        const SizedBox(width: 8),
-        if (state.duplicateCount > 0)
-          _Chip(label: '${state.duplicateCount} dup',
-              color: AppColors.warning),
-      ]),
-    );
-  }
-}
-
-class _Chip extends StatelessWidget {
-  final String label;
-  final Color color;
-  const _Chip({required this.label, required this.color});
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-    decoration: BoxDecoration(
-      color: color.withValues(alpha: 0.12),
-      borderRadius: BorderRadius.circular(20),
-      border: Border.all(color: color.withValues(alpha: 0.3)),
-    ),
-    child: Text(label,
-        style: TextStyle(fontFamily: 'Poppins',
-            fontSize: 11, fontWeight: FontWeight.w600, color: color)),
-  );
-}
-
-// ─────────────────────────────────────────────────────────────
-// Filter chips row
-// ─────────────────────────────────────────────────────────────
-class _FilterRow extends StatelessWidget {
-  final LogFilter current;
-  final ValueChanged<LogFilter> onSelect;
-  const _FilterRow({required this.current, required this.onSelect});
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 46,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-        children: LogFilter.values.map((f) {
-          final isSelected = f == current;
-          return GestureDetector(
-            onTap: () => onSelect(f),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              margin: const EdgeInsets.only(right: 8),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-              decoration: BoxDecoration(
-                color: isSelected
-                    ? AppColors.primary
-                    : AppColors.surfaceVariant,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color: isSelected
-                      ? AppColors.primary
-                      : AppColors.glassBorder,
+      body: Stack(
+        children: [
+          // Background Gradient
+          Positioned.fill(
+            child: Container(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topRight,
+                  end: Alignment.bottomLeft,
+                  colors: [
+                    Color(0xFF0F172A),
+                    Color(0xFF1E293B),
+                  ],
                 ),
               ),
-              child: Text(f.label,
+            ),
+          ),
+          
+          SafeArea(
+            child: Column(
+              children: [
+                _buildHeader(),
+                _buildSearchAndFilters(state),
+                
+                Expanded(
+                  child: state.isLoading
+                      ? const Center(child: CircularProgressIndicator(color: AppColors.primary))
+                      : _buildLogsList(state),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHeader() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+      child: Row(
+        children: [
+          GestureDetector(
+            onTap: () => Navigator.of(context).pop(),
+            child: Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.05),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.white.withOpacity(0.1)),
+              ),
+              child: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 18),
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  widget.eventName,
+                  style: const TextStyle(
+                    fontFamily: 'Poppins',
+                    fontWeight: FontWeight.bold,
+                    fontSize: 20,
+                    color: Colors.white,
+                  ),
+                ),
+                Text(
+                  'Audit Logs & Attendance History',
                   style: TextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 12,
-                    fontWeight: isSelected
-                        ? FontWeight.w700 : FontWeight.w400,
-                    color: isSelected
-                        ? Colors.white : AppColors.textSecondary,
-                  )),
-            ),
-          );
-        }).toList(),
-      ),
-    );
-  }
-}
-
-// ─────────────────────────────────────────────────────────────
-// Log tile
-// ─────────────────────────────────────────────────────────────
-class _LogTile extends StatelessWidget {
-  final LogEntry entry;
-  final String   query;
-  final bool     showEvent;
-
-  const _LogTile({
-    required this.entry,
-    required this.query,
-    required this.showEvent,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final isQr       = entry.method == 'qr';
-    final statusColor = entry.isDuplicate
-        ? AppColors.warning
-        : entry.isSuccess
-            ? AppColors.success
-            : AppColors.error;
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      decoration: BoxDecoration(
-        color: AppColors.card,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: statusColor.withValues(alpha: 0.2),
-          width: 0.8,
-        ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Row(children: [
-          // Method icon circle
-          Container(
-            width: 44, height: 44,
-            decoration: BoxDecoration(
-              color: statusColor.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(
-              isQr ? Icons.qr_code_rounded : Icons.keyboard_rounded,
-              color: statusColor, size: 20,
-            ),
-          ),
-          const SizedBox(width: 12),
-
-          // Main info
-          Expanded(
-            child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-              // Name with highlight
-              _HighlightText(
-                text: entry.participantName,
-                query: query,
-                baseStyle: const TextStyle(fontFamily: 'Poppins',
-                    fontWeight: FontWeight.w600, fontSize: 14,
-                    color: AppColors.textPrimary),
-              ),
-              const SizedBox(height: 3),
-              // ID row
-              Row(children: [
-                const Icon(Icons.badge_rounded,
-                    size: 12, color: AppColors.textSecondary),
-                const SizedBox(width: 4),
-                _HighlightText(
-                  text: entry.studentId,
-                  query: query,
-                  baseStyle: const TextStyle(fontFamily: 'Poppins',
-                      fontSize: 12, color: AppColors.textSecondary),
-                ),
-              ]),
-              // Event name (global view only)
-              if (showEvent) ...[
-                const SizedBox(height: 3),
-                Row(children: [
-                  const Icon(Icons.event_rounded,
-                      size: 12, color: AppColors.textHint),
-                  const SizedBox(width: 4),
-                  Expanded(
-                    child: Text(entry.eventName,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontFamily: 'Poppins',
-                            fontSize: 11, color: AppColors.textHint)),
+                    color: Colors.white.withOpacity(0.5),
                   ),
-                ]),
+                ),
               ],
-            ]),
+            ),
           ),
-
-          // Right side: time + badges
-          Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            Text(DateFormat('hh:mm a').format(entry.timestamp),
-                style: const TextStyle(fontFamily: 'Poppins',
-                    fontSize: 12, fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary)),
-            Text(DateFormat('dd MMM').format(entry.timestamp),
-                style: const TextStyle(fontFamily: 'Poppins',
-                    fontSize: 10, color: AppColors.textHint)),
-            const SizedBox(height: 6),
-            Row(mainAxisSize: MainAxisSize.min, children: [
-              // Sync dot
-              if (!entry.isSynced)
-                Container(
-                  margin: const EdgeInsets.only(right: 4),
-                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                  decoration: BoxDecoration(
-                    color: AppColors.info.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: const Text('OFFLINE',
-                      style: TextStyle(fontFamily: 'Poppins',
-                          fontSize: 8, color: AppColors.info,
-                          fontWeight: FontWeight.w700)),
-                ),
-              // Status badge
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(
-                  color: statusColor.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Text(
-                  entry.isDuplicate ? 'DUP' : entry.isSuccess ? 'OK' : 'ERR',
-                  style: TextStyle(fontFamily: 'Poppins',
-                      fontSize: 9, fontWeight: FontWeight.w700,
-                      color: statusColor),
-                ),
-              ),
-            ]),
-          ]),
-        ]),
+          IconButton(
+            icon: const Icon(Icons.download_rounded, color: AppColors.primary),
+            onPressed: () {
+              // PDF Export Placeholder
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Generating PDF report...')),
+              );
+            },
+          ),
+        ],
       ),
-    );
+    ).animate().fadeIn(duration: 400.ms);
   }
-}
 
-// ─────────────────────────────────────────────────────────────
-// Highlighted search text
-// ─────────────────────────────────────────────────────────────
-class _HighlightText extends StatelessWidget {
-  final String text;
-  final String query;
-  final TextStyle baseStyle;
-
-  const _HighlightText({
-    required this.text,
-    required this.query,
-    required this.baseStyle,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    if (query.isEmpty) return Text(text, style: baseStyle);
-
-    final lower = text.toLowerCase();
-    final q     = query.toLowerCase();
-    final idx   = lower.indexOf(q);
-
-    if (idx < 0) return Text(text, style: baseStyle);
-
-    return RichText(
-      text: TextSpan(children: [
-        if (idx > 0)
-          TextSpan(text: text.substring(0, idx), style: baseStyle),
-        TextSpan(
-          text: text.substring(idx, idx + q.length),
-          style: baseStyle.copyWith(
-            color: AppColors.accent,
-            backgroundColor: AppColors.accent.withValues(alpha: 0.15),
-            fontWeight: FontWeight.w700,
+  Widget _buildSearchAndFilters(LogsState state) {
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Container(
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(0.05),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: Colors.white.withOpacity(0.1)),
+            ),
+            child: TextField(
+              controller: _searchCtrl,
+              onChanged: _notifier.setQuery,
+              style: const TextStyle(color: Colors.white, fontFamily: 'Poppins'),
+              decoration: InputDecoration(
+                hintText: 'Search participants...',
+                hintStyle: TextStyle(color: Colors.white.withOpacity(0.2)),
+                prefixIcon: const Icon(Icons.search, color: AppColors.primary),
+                suffixIcon: _searchCtrl.text.isNotEmpty 
+                  ? IconButton(icon: const Icon(Icons.clear, color: Colors.white30), onPressed: () {
+                      _searchCtrl.clear();
+                      _notifier.clearSearch();
+                    })
+                  : null,
+                border: InputBorder.none,
+                contentPadding: const EdgeInsets.all(16),
+              ),
+            ),
           ),
-        ),
-        if (idx + q.length < text.length)
-          TextSpan(
-              text: text.substring(idx + q.length), style: baseStyle),
-      ]),
+        ).animate().fade(delay: 100.ms, duration: 400.ms),
+        
+        const SizedBox(height: 16),
+        
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Row(
+            children: [
+              _FilterChip(
+                label: 'All Logs',
+                isSelected: state.filter == LogFilter.all,
+                onTap: () => _notifier.setFilter(LogFilter.all),
+              ),
+              const SizedBox(width: 8),
+              _FilterChip(
+                label: 'Success',
+                isSelected: state.filter == LogFilter.successful,
+                onTap: () => _notifier.setFilter(LogFilter.successful),
+              ),
+              const SizedBox(width: 8),
+              _FilterChip(
+                label: 'Duplicates',
+                isSelected: state.filter == LogFilter.duplicates,
+                onTap: () => _notifier.setFilter(LogFilter.duplicates),
+              ),
+              const SizedBox(width: 8),
+              _FilterChip(
+                label: 'Offline',
+                isSelected: state.filter == LogFilter.qrOnly,
+                onTap: () => _notifier.setFilter(LogFilter.qrOnly),
+              ),
+            ],
+          ),
+        ).animate().fade(delay: 200.ms, duration: 400.ms),
+        const SizedBox(height: 16),
+      ],
     );
   }
-}
 
-// ─────────────────────────────────────────────────────────────
-// Empty state
-// ─────────────────────────────────────────────────────────────
-class _EmptyState extends StatelessWidget {
-  final String    query;
-  final LogFilter filter;
-  final VoidCallback onClear;
-
-  const _EmptyState({
-    required this.query,
-    required this.filter,
-    required this.onClear,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final isFiltered = query.isNotEmpty || filter != LogFilter.all;
-
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(40),
+  Widget _buildLogsList(LogsState state) {
+    if (state.filtered.isEmpty) {
+      return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Container(
-              width: 90, height: 90,
-              decoration: BoxDecoration(
-                color: AppColors.surfaceVariant,
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: AppColors.glassBorder),
-              ),
-              child: Icon(
-                isFiltered
-                    ? Icons.search_off_rounded
-                    : Icons.assignment_rounded,
-                size: 40,
-                color: AppColors.textHint,
-              ),
-            ).animate()
-              .scale(duration: 500.ms, curve: Curves.elasticOut),
-
-            const SizedBox(height: 24),
-
+            Icon(Icons.history_toggle_off_rounded, size: 64, color: Colors.white.withOpacity(0.1)),
+            const SizedBox(height: 16),
             Text(
-              isFiltered ? 'No matches found' : 'No logs yet',
-              style: const TextStyle(fontFamily: 'Poppins',
-                  fontWeight: FontWeight.w700, fontSize: 18,
-                  color: AppColors.textPrimary),
+              'No logs found',
+              style: TextStyle(color: Colors.white.withOpacity(0.3), fontFamily: 'Poppins'),
             ),
-
-            const SizedBox(height: 8),
-
-            Text(
-              isFiltered
-                  ? 'Try a different search term or filter.'
-                  : 'Check-in logs will appear here once participants start checking in.',
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontFamily: 'Poppins',
-                  fontSize: 13, color: AppColors.textSecondary, height: 1.5),
-            ),
-
-            if (isFiltered) ...[
-              const SizedBox(height: 24),
-              OutlinedButton.icon(
-                onPressed: onClear,
-                icon: const Icon(Icons.clear_all_rounded, size: 18),
-                label: const Text('Clear filters',
-                    style: TextStyle(fontFamily: 'Poppins',
-                        fontWeight: FontWeight.w600)),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.primary,
-                  side: const BorderSide(color: AppColors.primary),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12)),
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 20, vertical: 12),
-                ),
-              ),
-            ],
           ],
         ),
+      );
+    }
+
+    return ListView.builder(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+      itemCount: state.filtered.length,
+      itemBuilder: (context, index) {
+        final entry = state.filtered[index];
+        return _LogCard(entry: entry)
+            .animate()
+            .fade(duration: 300.ms, delay: (index * 50).ms)
+            .slideX(begin: 0.1);
+      },
+    );
+  }
+}
+
+class _FilterChip extends StatelessWidget {
+  final String label;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  const _FilterChip({required this.label, required this.isSelected, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        decoration: BoxDecoration(
+          color: isSelected ? AppColors.primary : Colors.white.withOpacity(0.05),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: isSelected ? AppColors.primary : Colors.white.withOpacity(0.1)),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: isSelected ? Colors.white : Colors.white.withOpacity(0.5),
+            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+            fontSize: 12,
+            fontFamily: 'Poppins',
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _LogCard extends StatelessWidget {
+  final dynamic entry; // CheckinLogModel
+
+  const _LogCard({required this.entry});
+
+  @override
+  Widget build(BuildContext context) {
+    final bool isDuplicate = entry['isDuplicate'] ?? false;
+    final DateTime time = entry['timestamp'] is DateTime 
+        ? entry['timestamp'] 
+        : DateTime.parse(entry['timestamp']);
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.03),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.white.withOpacity(0.05)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: isDuplicate ? AppColors.error.withOpacity(0.1) : AppColors.success.withOpacity(0.1),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              isDuplicate ? Icons.copy_rounded : Icons.check_circle_rounded,
+              color: isDuplicate ? AppColors.error : AppColors.success,
+              size: 20,
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  entry['participantName'] ?? 'Unknown Participant',
+                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15),
+                ),
+                Text(
+                  'ID: ${entry['studentId'] ?? 'N/A'} • Method: ${entry['method']?.toUpperCase() ?? 'QR'}',
+                  style: TextStyle(color: Colors.white.withOpacity(0.4), fontSize: 11),
+                ),
+              ],
+            ),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                DateFormat('HH:mm').format(time),
+                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14),
+              ),
+              Text(
+                DateFormat('MMM dd').format(time),
+                style: TextStyle(color: Colors.white.withOpacity(0.3), fontSize: 10),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

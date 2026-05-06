@@ -1,14 +1,11 @@
-// lib/features/settings/screens/settings_screen.dart
-//
-// Settings & Sync Screen — shows connectivity status, sync queue
-// state, manual sync controls, and app info.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'dart:ui';
 import '../../../core/theme/app_theme.dart';
 import '../../../modules/offline_sync/providers/sync_provider.dart';
+import '../../auth/providers/auth_provider.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -16,446 +13,325 @@ class SettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final sync = ref.watch(syncProvider);
+    final auth = ref.watch(authProvider);
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.background,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded,
-              color: AppColors.textPrimary, size: 20),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-        title: const Text('Settings & Sync',
-            style: TextStyle(fontFamily: 'Poppins',
-                fontWeight: FontWeight.w700, fontSize: 18,
-                color: AppColors.textPrimary)),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 40),
+      body: Stack(
         children: [
-          // ── Connectivity card ──────────────────────────────
-          _ConnectivityCard(isOnline: sync.isOnline)
-              .animate().fadeIn(duration: 300.ms).slideY(begin: -0.1),
-          const SizedBox(height: 16),
+          // Background Gradient
+          Positioned.fill(
+            child: Container(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.bottomCenter,
+                  end: Alignment.topCenter,
+                  colors: [
+                    Color(0xFF0F172A),
+                    Color(0xFF1E293B),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          
+          SafeArea(
+            child: CustomScrollView(
+              slivers: [
+                _buildSliverAppBar(context),
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.all(20.0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildUserSection(auth).animate().fade(duration: 400.ms),
+                        const SizedBox(height: 32),
+                        
+                        const _SectionTitle(title: 'DATA SYNCHRONIZATION'),
+                        const SizedBox(height: 12),
+                        _buildSyncCard(sync, ref).animate().fade(delay: 100.ms).slideY(begin: 0.1),
+                        
+                        const SizedBox(height: 32),
+                        const _SectionTitle(title: 'OFFLINE CAPABILITIES'),
+                        const SizedBox(height: 12),
+                        _buildOfflineInfoCard().animate().fade(delay: 200.ms).slideY(begin: 0.1),
+                        
+                        const SizedBox(height: 32),
+                        const _SectionTitle(title: 'ACCOUNT ACTIONS'),
+                        const SizedBox(height: 12),
+                        _buildActionButtons(context, ref).animate().fade(delay: 300.ms).slideY(begin: 0.1),
+                        
+                        const SizedBox(height: 48),
+                        _buildAppInfo().animate().fade(delay: 400.ms),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
-          // ── Sync status card ───────────────────────────────
-          _SyncStatusCard(sync: sync, ref: ref)
-              .animate().fadeIn(delay: 80.ms, duration: 300.ms),
-          const SizedBox(height: 16),
+  Widget _buildSliverAppBar(BuildContext context) {
+    return SliverAppBar(
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      leadingWidth: 70,
+      leading: Center(
+        child: GestureDetector(
+          onTap: () => Navigator.pop(context),
+          child: Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(0.05),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.white.withOpacity(0.1)),
+            ),
+            child: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 18),
+          ),
+        ),
+      ),
+      expandedHeight: 120,
+      flexibleSpace: FlexibleSpaceBar(
+        title: const Text(
+          'Settings & Profile',
+          style: TextStyle(
+            fontFamily: 'Poppins',
+            fontWeight: FontWeight.bold,
+            color: Colors.white,
+            fontSize: 20,
+          ),
+        ),
+        titlePadding: const EdgeInsets.only(left: 20, bottom: 20),
+      ),
+    );
+  }
 
-          // ── Queue breakdown ────────────────────────────────
-          _QueueCard(sync: sync)
-              .animate().fadeIn(delay: 140.ms, duration: 300.ms),
-          const SizedBox(height: 16),
+  Widget _buildUserSection(AuthState auth) {
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.05),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: Colors.white.withOpacity(0.1)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 60,
+            height: 60,
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(colors: [AppColors.primary, AppColors.accent]),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Center(
+              child: Text(
+                auth.user?.email.substring(0, 1).toUpperCase() ?? 'U',
+                style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold),
+              ),
+            ),
+          ),
+          const SizedBox(width: 20),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  auth.user?.email ?? 'User Account',
+                  style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 4),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withOpacity(0.2),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    auth.user?.role.name.toUpperCase() ?? 'STAFF',
+                    style: const TextStyle(color: AppColors.primary, fontSize: 10, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
-          // ── Actions ────────────────────────────────────────
-          _ActionsCard(sync: sync, ref: ref)
-              .animate().fadeIn(delay: 200.ms, duration: 300.ms),
-          const SizedBox(height: 16),
+  Widget _buildSyncCard(SyncState sync, WidgetRef ref) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.05),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Colors.white.withOpacity(0.1)),
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: sync.isOnline ? AppColors.success.withOpacity(0.1) : AppColors.error.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Icon(
+                  sync.isOnline ? Icons.cloud_done_rounded : Icons.cloud_off_rounded,
+                  color: sync.isOnline ? AppColors.success : AppColors.error,
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      sync.isOnline ? 'Online & Synchronized' : 'Offline Mode Active',
+                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15),
+                    ),
+                    Text(
+                      sync.isOnline ? 'Real-time cloud sync active' : 'Changes will sync when online',
+                      style: TextStyle(color: Colors.white.withOpacity(0.4), fontSize: 12),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 24),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Queue Status', style: TextStyle(color: Colors.white.withOpacity(0.4), fontSize: 11)),
+                  Text('${sync.pendingCount} items pending', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                ],
+              ),
+              ElevatedButton.icon(
+                onPressed: sync.isSyncing ? null : () => ref.read(syncProvider.notifier).syncNow(),
+                icon: sync.isSyncing 
+                  ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                  : const Icon(Icons.sync_rounded, size: 16),
+                label: Text(sync.isSyncing ? 'SYNCING...' : 'SYNC NOW'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 
-          // ── App info ───────────────────────────────────────
-          _AppInfoCard()
-              .animate().fadeIn(delay: 260.ms, duration: 300.ms),
+  Widget _buildOfflineInfoCard() {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.05),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Colors.white.withOpacity(0.1)),
+      ),
+      child: Column(
+        children: [
+          _infoRow(Icons.bolt_rounded, 'Local data prioritized for speed'),
+          const SizedBox(height: 16),
+          _infoRow(Icons.storage_rounded, 'Encrypted local storage enabled'),
+          const SizedBox(height: 16),
+          _infoRow(Icons.history_rounded, 'Full audit trail preserved offline'),
+        ],
+      ),
+    );
+  }
+
+  Widget _infoRow(IconData icon, String text) {
+    return Row(
+      children: [
+        Icon(icon, color: AppColors.primary, size: 18),
+        const SizedBox(width: 16),
+        Text(text, style: const TextStyle(color: Colors.white70, fontSize: 13, fontFamily: 'Poppins')),
+      ],
+    );
+  }
+
+  Widget _buildActionButtons(BuildContext context, WidgetRef ref) {
+    return Column(
+      children: [
+        _actionTile(
+          icon: Icons.logout_rounded,
+          title: 'Sign Out',
+          color: AppColors.error,
+          onTap: () {
+            ref.read(authProvider.notifier).logout();
+            // GoRouter redirection will handle navigation
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _actionTile({required IconData icon, required String title, required Color color, required VoidCallback onTap}) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: color.withOpacity(0.05),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: color.withOpacity(0.1)),
+        ),
+        child: Row(
+          children: [
+            Icon(icon, color: color, size: 20),
+            const SizedBox(width: 16),
+            Text(title, style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 15)),
+            const Spacer(),
+            Icon(Icons.chevron_right_rounded, color: color.withOpacity(0.3)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAppInfo() {
+    return Center(
+      child: Column(
+        children: [
+          const Text('Smart Check-in & Crowd Management', style: TextStyle(color: Colors.white24, fontSize: 12, fontWeight: FontWeight.bold)),
+          const Text('v1.0.0 (Production Build)', style: TextStyle(color: Colors.white12, fontSize: 10)),
         ],
       ),
     );
   }
 }
 
-// ─────────────────────────────────────────────────────────────
-// Connectivity card
-// ─────────────────────────────────────────────────────────────
-class _ConnectivityCard extends StatelessWidget {
-  final bool isOnline;
-  const _ConnectivityCard({required this.isOnline});
-
-  @override
-  Widget build(BuildContext context) {
-    final color = isOnline ? AppColors.success : AppColors.error;
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 400),
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color.withValues(alpha: 0.4)),
-      ),
-      child: Row(children: [
-        Container(
-          width: 52, height: 52,
-          decoration: BoxDecoration(
-            color: color.withValues(alpha: 0.15),
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: Icon(
-            isOnline ? Icons.wifi_rounded : Icons.wifi_off_rounded,
-            color: color, size: 26,
-          ),
-        ),
-        const SizedBox(width: 16),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(isOnline ? 'Online' : 'Offline',
-                style: TextStyle(fontFamily: 'Poppins',
-                    fontWeight: FontWeight.w700, fontSize: 17, color: color)),
-            const SizedBox(height: 3),
-            Text(
-              isOnline
-                  ? 'Connected — data will sync automatically.'
-                  : 'No internet. Data stored locally until restored.',
-              style: const TextStyle(fontFamily: 'Poppins',
-                  fontSize: 12, color: AppColors.textSecondary),
-            ),
-          ]),
-        ),
-        // Pulsing dot
-        if (isOnline)
-          Container(width: 10, height: 10,
-              decoration: BoxDecoration(color: color, shape: BoxShape.circle))
-              .animate(onPlay: (c) => c.repeat())
-              .scale(begin: const Offset(1,1), end: const Offset(1.6,1.6),
-                  duration: 900.ms)
-              .then()
-              .scale(begin: const Offset(1.6,1.6), end: const Offset(1,1),
-                  duration: 900.ms),
-      ]),
-    );
-  }
-}
-
-// ─────────────────────────────────────────────────────────────
-// Sync status card
-// ─────────────────────────────────────────────────────────────
-class _SyncStatusCard extends StatelessWidget {
-  final SyncState sync;
-  final WidgetRef ref;
-  const _SyncStatusCard({required this.sync, required this.ref});
-
-  @override
-  Widget build(BuildContext context) {
-    final lastSync = sync.lastSyncAt;
-    final timeStr  = lastSync == null
-        ? 'Never synced'
-        : DateFormat('dd MMM yyyy, hh:mm a').format(lastSync);
-
-    return _SettingsCard(
-      title: 'Sync Status',
-      icon: Icons.sync_rounded,
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        // Last sync time
-        _InfoRow(
-          icon: Icons.access_time_rounded,
-          label: 'Last sync',
-          value: timeStr,
-        ),
-        const SizedBox(height: 10),
-
-        // Last sync message
-        if (sync.lastSyncMessage != null)
-          _InfoRow(
-            icon: sync.hasError
-                ? Icons.warning_amber_rounded
-                : Icons.check_circle_rounded,
-            label: 'Result',
-            value: sync.lastSyncMessage!,
-            valueColor: sync.hasError ? AppColors.warning : AppColors.success,
-          ),
-
-        const SizedBox(height: 14),
-
-        // Sync now button
-        SizedBox(
-          width: double.infinity, height: 48,
-          child: ElevatedButton.icon(
-            onPressed: sync.isSyncing || !sync.isOnline
-                ? null
-                : () => ref.read(syncProvider.notifier).syncNow(),
-            icon: sync.isSyncing
-                ? const SizedBox(width: 18, height: 18,
-                    child: CircularProgressIndicator(
-                        color: Colors.white, strokeWidth: 2))
-                : const Icon(Icons.cloud_upload_rounded,
-                    color: Colors.white, size: 20),
-            label: Text(
-              sync.isSyncing
-                  ? 'Syncing…'
-                  : sync.isOnline
-                      ? 'Sync Now'
-                      : 'Offline — Cannot Sync',
-              style: const TextStyle(fontFamily: 'Poppins',
-                  fontWeight: FontWeight.w600, fontSize: 14),
-            ),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              disabledBackgroundColor: AppColors.surfaceVariant,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(13)),
-              elevation: 0,
-            ),
-          ),
-        ),
-      ]),
-    );
-  }
-}
-
-// ─────────────────────────────────────────────────────────────
-// Queue card
-// ─────────────────────────────────────────────────────────────
-class _QueueCard extends StatelessWidget {
-  final SyncState sync;
-  const _QueueCard({required this.sync});
-
-  @override
-  Widget build(BuildContext context) {
-    return _SettingsCard(
-      title: 'Sync Queue',
-      icon: Icons.queue_rounded,
-      child: Column(children: [
-        _QueueRow(
-          label: 'Pending',
-          count: sync.pendingCount,
-          color: sync.pendingCount > 0 ? AppColors.warning : AppColors.success,
-          icon: Icons.hourglass_top_rounded,
-        ),
-        const Divider(height: 20, color: AppColors.glassBorder),
-        _QueueRow(
-          label: 'Failed (max 5 retries)',
-          count: sync.failedCount,
-          color: sync.failedCount > 0 ? AppColors.error : AppColors.success,
-          icon: Icons.error_outline_rounded,
-        ),
-      ]),
-    );
-  }
-}
-
-class _QueueRow extends StatelessWidget {
-  final String label;
-  final int count;
-  final Color color;
-  final IconData icon;
-  const _QueueRow({required this.label, required this.count,
-      required this.color, required this.icon});
-
-  @override
-  Widget build(BuildContext context) => Row(children: [
-    Icon(icon, color: color, size: 18),
-    const SizedBox(width: 10),
-    Expanded(child: Text(label,
-        style: const TextStyle(fontFamily: 'Poppins',
-            fontSize: 13, color: AppColors.textPrimary))),
-    AnimatedSwitcher(
-      duration: const Duration(milliseconds: 300),
-      child: Text('$count',
-          key: ValueKey(count),
-          style: TextStyle(fontFamily: 'Poppins',
-              fontWeight: FontWeight.w700, fontSize: 18, color: color)),
-    ),
-  ]);
-}
-
-// ─────────────────────────────────────────────────────────────
-// Actions card
-// ─────────────────────────────────────────────────────────────
-class _ActionsCard extends StatelessWidget {
-  final SyncState sync;
-  final WidgetRef ref;
-  const _ActionsCard({required this.sync, required this.ref});
-
-  @override
-  Widget build(BuildContext context) {
-    return _SettingsCard(
-      title: 'Queue Actions',
-      icon: Icons.settings_rounded,
-      child: Column(children: [
-        // Retry failed
-        _ActionTile(
-          icon: Icons.replay_rounded,
-          label: 'Retry Failed Items',
-          subtitle: sync.failedCount > 0
-              ? '${sync.failedCount} item(s) will be re-queued'
-              : 'No failed items',
-          enabled: sync.failedCount > 0 && sync.isOnline,
-          color: AppColors.warning,
-          onTap: () async {
-            await ref.read(syncProvider.notifier).retryFailed();
-            if (context.mounted) {
-              _showSnack(context, '🔄 Retrying ${sync.failedCount} failed items');
-            }
-          },
-        ),
-        const Divider(height: 1, color: AppColors.glassBorder),
-
-        // Clear all
-        _ActionTile(
-          icon: Icons.delete_sweep_rounded,
-          label: 'Clear Entire Queue',
-          subtitle: 'Permanently removes all queued operations',
-          enabled: sync.pendingCount > 0 || sync.failedCount > 0,
-          color: AppColors.error,
-          onTap: () async {
-            final confirm = await _confirmDialog(context);
-            if (confirm == true) {
-              await ref.read(syncProvider.notifier).clearAll();
-              if (context.mounted) {
-                _showSnack(context, '🗑 Sync queue cleared');
-              }
-            }
-          },
-        ),
-      ]),
-    );
-  }
-
-  void _showSnack(BuildContext ctx, String msg) {
-    ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(
-      content: Text(msg, style: const TextStyle(fontFamily: 'Poppins')),
-      backgroundColor: AppColors.surfaceVariant,
-      behavior: SnackBarBehavior.floating,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      margin: const EdgeInsets.all(16),
-    ));
-  }
-
-  Future<bool?> _confirmDialog(BuildContext ctx) => showDialog<bool>(
-    context: ctx,
-    builder: (_) => AlertDialog(
-      backgroundColor: AppColors.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      title: const Text('Clear Queue?',
-          style: TextStyle(fontFamily: 'Poppins',
-              fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
-      content: const Text(
-          'This will permanently remove all pending and failed sync operations. '
-          'Unsynced data may be lost.',
-          style: TextStyle(fontFamily: 'Poppins',
-              fontSize: 13, color: AppColors.textSecondary)),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(ctx, false),
-          child: const Text('Cancel',
-              style: TextStyle(color: AppColors.textSecondary,
-                  fontFamily: 'Poppins')),
-        ),
-        TextButton(
-          onPressed: () => Navigator.pop(ctx, true),
-          child: const Text('Clear',
-              style: TextStyle(color: AppColors.error,
-                  fontFamily: 'Poppins', fontWeight: FontWeight.w700)),
-        ),
-      ],
-    ),
-  );
-}
-
-class _ActionTile extends StatelessWidget {
-  final IconData icon;
-  final String label, subtitle;
-  final bool enabled;
-  final Color color;
-  final VoidCallback onTap;
-  const _ActionTile({required this.icon, required this.label,
-      required this.subtitle, required this.enabled,
-      required this.color, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) => ListTile(
-    leading: Icon(icon,
-        color: enabled ? color : AppColors.textHint, size: 22),
-    title: Text(label,
-        style: TextStyle(fontFamily: 'Poppins', fontSize: 13,
-            fontWeight: FontWeight.w600,
-            color: enabled ? AppColors.textPrimary : AppColors.textHint)),
-    subtitle: Text(subtitle,
-        style: const TextStyle(fontFamily: 'Poppins',
-            fontSize: 11, color: AppColors.textSecondary)),
-    trailing: Icon(Icons.chevron_right_rounded,
-        color: enabled ? AppColors.textSecondary : AppColors.textHint),
-    onTap: enabled ? onTap : null,
-    contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-  );
-}
-
-// ─────────────────────────────────────────────────────────────
-// App info card
-// ─────────────────────────────────────────────────────────────
-class _AppInfoCard extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) => _SettingsCard(
-    title: 'About',
-    icon: Icons.info_outline_rounded,
-    child: Column(children: const [
-      _InfoRow(icon: Icons.apps_rounded,
-          label: 'App', value: 'Smart Event Check-in'),
-      SizedBox(height: 8),
-      _InfoRow(icon: Icons.code_rounded,
-          label: 'Version', value: '1.0.0'),
-      SizedBox(height: 8),
-      _InfoRow(icon: Icons.storage_rounded,
-          label: 'Database', value: 'Hive (offline-first)'),
-      SizedBox(height: 8),
-      _InfoRow(icon: Icons.cloud_rounded,
-          label: 'Sync', value: 'Firebase (optional)'),
-    ]),
-  );
-}
-
-// ─────────────────────────────────────────────────────────────
-// Shared sub-widgets
-// ─────────────────────────────────────────────────────────────
-class _SettingsCard extends StatelessWidget {
+class _SectionTitle extends StatelessWidget {
   final String title;
-  final IconData icon;
-  final Widget child;
-  const _SettingsCard({required this.title, required this.icon, required this.child});
+  const _SectionTitle({required this.title});
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(20),
-    decoration: BoxDecoration(
-      color: AppColors.card,
-      borderRadius: BorderRadius.circular(20),
-      border: Border.all(color: AppColors.glassBorder, width: 0.5),
-    ),
-    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Row(children: [
-        Icon(icon, color: AppColors.primary, size: 18),
-        const SizedBox(width: 8),
-        Text(title,
-            style: const TextStyle(fontFamily: 'Poppins',
-                fontWeight: FontWeight.w600, fontSize: 14,
-                color: AppColors.textPrimary)),
-      ]),
-      const SizedBox(height: 16),
-      child,
-    ]),
-  );
-}
-
-class _InfoRow extends StatelessWidget {
-  final IconData icon;
-  final String label, value;
-  final Color? valueColor;
-  const _InfoRow({required this.icon, required this.label,
-      required this.value, this.valueColor});
-
-  @override
-  Widget build(BuildContext context) => Row(children: [
-    Icon(icon, size: 14, color: AppColors.textSecondary),
-    const SizedBox(width: 8),
-    Text('$label:',
-        style: const TextStyle(fontFamily: 'Poppins',
-            fontSize: 12, color: AppColors.textSecondary)),
-    const SizedBox(width: 6),
-    Expanded(
-      child: Text(value,
-          style: TextStyle(fontFamily: 'Poppins',
-              fontSize: 12, fontWeight: FontWeight.w600,
-              color: valueColor ?? AppColors.textPrimary),
-          overflow: TextOverflow.ellipsis),
-    ),
-  ]);
+  Widget build(BuildContext context) {
+    return Text(
+      title,
+      style: TextStyle(
+        color: Colors.white.withOpacity(0.3),
+        fontWeight: FontWeight.bold,
+        fontSize: 10,
+        letterSpacing: 2,
+        fontFamily: 'Poppins',
+      ),
+    );
+  }
 }
