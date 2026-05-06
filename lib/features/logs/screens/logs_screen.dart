@@ -117,6 +117,18 @@ class _LogsScreenState extends ConsumerState<LogsScreen> {
             ),
           ),
           IconButton(
+            icon: const Icon(Icons.playlist_add_check_rounded, color: AppColors.primary),
+            tooltip: 'Seed Demo Data',
+            onPressed: () async {
+              await _notifier.seedDemoData();
+              if (mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('✅ Demo logs seeded successfully!')),
+                );
+              }
+            },
+          ),
+          IconButton(
             icon: const Icon(Icons.download_rounded, color: AppColors.primary),
             onPressed: () {
               // PDF Export Placeholder

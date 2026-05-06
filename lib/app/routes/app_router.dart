@@ -47,6 +47,7 @@ final appRouter = GoRouter(
     // Stateful nested navigation for a specific event
     GoRoute(
       path: '/event/:id',
+      builder: (context, state) => const Scaffold(body: Center(child: CircularProgressIndicator())),
       redirect: (context, state) {
         if (state.matchedLocation == '/event/${state.pathParameters['id']}') {
           return '/event/${state.pathParameters['id']}/dashboard';

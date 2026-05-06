@@ -2,6 +2,7 @@
 import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_flutter/hive_flutter.dart';
+import 'package:uuid/uuid.dart';
 import '../../../shared/constants/app_constants.dart';
 
 // ─── Filter options ───────────────────────────────────────────
@@ -99,10 +100,9 @@ class LogsNotifier extends StateNotifier<LogsState> {
   Box get _logs        => Hive.box(AppConstants.checkinsBox);
   Box get _events      => Hive.box(AppConstants.eventsBox);
 
-  // Build a quick eventId→name lookup
   Map<String, String> get _eventNames {
     return { for (final m in _events.values.cast<Map>())
-      (m['id'] as String? ?? ''): (m['eventName'] as String? ?? 'Unknown Event') };
+      (m['id'] as String? ?? ''): (m['name'] as String? ?? 'Unknown Event') };
   }
 
   void _init() {
@@ -114,12 +114,10 @@ class LogsNotifier extends StateNotifier<LogsState> {
     final names = _eventNames;
     var raw = _logs.values.cast<Map>().toList();
 
-    // Scope to event if provided
     if (eventId != null) {
       raw = raw.where((l) => l['eventId'] == eventId).toList();
     }
 
-    // Sort newest first
     raw.sort((a, b) {
       final ta = DateTime.tryParse(a['timestamp'] as String? ?? '') ?? DateTime(0);
       final tb = DateTime.tryParse(b['timestamp'] as String? ?? '') ?? DateTime(0);
@@ -128,6 +126,7 @@ class LogsNotifier extends StateNotifier<LogsState> {
 
     final entries = raw.map((l) {
       final eId = l['eventId'] as String? ?? '';
+      final isDup = l['isDuplicate'] as bool? ?? false;
       return LogEntry(
         id:              l['id']              as String? ?? '',
         participantName: l['participantName'] as String? ?? 'Unknown',
@@ -136,8 +135,8 @@ class LogsNotifier extends StateNotifier<LogsState> {
         eventName:       names[eId] ?? 'Unknown Event',
         method:          l['method']          as String? ?? 'manual',
         timestamp: DateTime.tryParse(l['timestamp'] as String? ?? '') ?? DateTime.now(),
-        isDuplicate: (l['status'] as String?) == 'duplicate',
-        isSuccess:   (l['status'] as String?) == 'success',
+        isDuplicate: isDup,
+        isSuccess:   !isDup,
         isSynced:    l['isSynced'] as bool? ?? false,
       );
     }).toList();
@@ -146,15 +145,70 @@ class LogsNotifier extends StateNotifier<LogsState> {
     _applyFilters();
   }
 
+  Future<void> seedDemoData() async {
+    if (eventId == null) return;
+    
+    final now = DateTime.now();
+    final uuid = const Uuid();
+    
+    final demoLogs = [
+      {
+        'id': uuid.v4(),
+        'eventId': eventId,
+        'participantId': 'p1',
+        'participantName': 'Aditya Sharma',
+        'studentId': '2021CS101',
+        'method': 'qr',
+        'timestamp': now.subtract(const Duration(minutes: 5)).toIso8601String(),
+        'isDuplicate': false,
+        'isSynced': false,
+      },
+      {
+        'id': uuid.v4(),
+        'eventId': eventId,
+        'participantId': 'p2',
+        'participantName': 'Priya Patel',
+        'studentId': '2021CS105',
+        'method': 'manual',
+        'timestamp': now.subtract(const Duration(minutes: 12)).toIso8601String(),
+        'isDuplicate': false,
+        'isSynced': false,
+      },
+      {
+        'id': uuid.v4(),
+        'eventId': eventId,
+        'participantId': 'p3',
+        'participantName': 'Rahul Verma',
+        'studentId': '2021IT042',
+        'method': 'qr',
+        'timestamp': now.subtract(const Duration(minutes: 18)).toIso8601String(),
+        'isDuplicate': true,
+        'isSynced': false,
+      },
+      {
+        'id': uuid.v4(),
+        'eventId': eventId,
+        'participantId': 'p4',
+        'participantName': 'Sneha Reddy',
+        'studentId': '2021ME089',
+        'method': 'qr',
+        'timestamp': now.subtract(const Duration(minutes: 25)).toIso8601String(),
+        'isDuplicate': false,
+        'isSynced': true,
+      },
+    ];
+
+    for (var log in demoLogs) {
+      await _logs.put(log['id'], log);
+    }
+    _load();
+  }
+
   void _applyFilters() {
     var result = state.all;
-
-    // Text search
     if (state.query.isNotEmpty) {
       result = result.where((l) => l.matchesQuery(state.query)).toList();
     }
-
-    // Filter chip
     result = switch (state.filter) {
       LogFilter.qrOnly     => result.where((l) => l.method == 'qr').toList(),
       LogFilter.manualOnly => result.where((l) => l.method == 'manual').toList(),
@@ -162,7 +216,6 @@ class LogsNotifier extends StateNotifier<LogsState> {
       LogFilter.successful => result.where((l) => l.isSuccess).toList(),
       LogFilter.all        => result,
     };
-
     state = state.copyWith(filtered: result);
   }
 
@@ -190,14 +243,11 @@ class LogsNotifier extends StateNotifier<LogsState> {
   }
 }
 
-// ─── Providers ────────────────────────────────────────────────
-// Scoped to one event
 final logsProvider = StateNotifierProvider.autoDispose
     .family<LogsNotifier, LogsState, String>(
   (ref, eventId) => LogsNotifier(eventId),
 );
 
-// Global — all events
 final allLogsProvider = StateNotifierProvider.autoDispose<LogsNotifier, LogsState>(
   (ref) => LogsNotifier(null),
 );
