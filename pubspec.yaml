@@ -1,0 +1,78 @@
+name: smart_checkin_app
+description: Smart Event Check-in and Crowd Management App for universities and organizations.
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.11.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # State Management
+  flutter_riverpod: ^2.5.1
+
+  # Local Database
+  hive: ^2.2.3
+  hive_flutter: ^1.1.0
+
+  # QR Code
+  mobile_scanner: ^5.2.3
+  qr_flutter: ^4.1.0
+
+  # Navigation
+  go_router: ^14.3.0
+
+  # UI & Icons
+  cupertino_icons: ^1.0.8
+  flutter_animate: ^4.5.0
+  lottie: ^3.1.2
+  shimmer: ^3.0.0
+  fl_chart: ^0.69.0
+  percent_indicator: ^4.2.3
+  badges: ^3.1.2
+
+  # Utilities
+  uuid: ^4.4.2
+  intl: ^0.20.2
+  connectivity_plus: ^6.1.0
+  shared_preferences: ^2.3.2
+  path_provider: ^2.1.4
+  permission_handler: ^11.3.1
+
+  # Firebase (optional sync)
+  firebase_core: ^3.6.0
+  firebase_auth: ^5.3.1
+  cloud_firestore: ^5.4.4
+
+  # Image / File
+  image_picker: ^1.1.2
+  share_plus: ^10.0.3
+  pdf: ^3.11.1
+  printing: ^5.13.2
+
+
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/
+    - assets/icons/
+  fonts:
+    - family: Poppins
+      fonts:
+        - asset: assets/fonts/Poppins-Regular.ttf
+        - asset: assets/fonts/Poppins-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Poppins-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Poppins-Bold.ttf
+          weight: 700
