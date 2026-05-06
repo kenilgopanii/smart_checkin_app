@@ -2,15 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_flutter/hive_flutter.dart';
-import 'core/constants/app_constants.dart';
+import 'shared/constants/app_constants.dart';
 import 'core/theme/app_theme.dart';
-import 'core/router/app_router.dart';
-import 'data/models/event_model.dart';
-import 'data/models/event_model.g.dart';
-import 'data/models/participant_model.dart';
-import 'data/models/participant_model.g.dart';
-import 'data/models/checkin_log_model.dart';
-import 'data/models/checkin_log_model.g.dart';
+import 'app/routes/app_router.dart';
+import 'modules/firebase/services/firebase_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -25,18 +20,17 @@ Future<void> main() async {
     statusBarIconBrightness: Brightness.light,
   ));
 
+  // Initialize Firebase
+  await FirebaseService.initialize();
+
   // Initialize Hive
   await Hive.initFlutter();
 
-  // Register typed adapters (manually written .g.dart files)
-  Hive.registerAdapter(EventModelAdapter());
-  Hive.registerAdapter(ParticipantModelAdapter());
-  Hive.registerAdapter(CheckinLogModelAdapter());
-
-  // Open typed Hive boxes
-  await Hive.openBox<EventModel>(AppConstants.eventsBox);
-  await Hive.openBox<ParticipantModel>(AppConstants.participantsBox);
-  await Hive.openBox<CheckinLogModel>(AppConstants.checkinsBox);
+  // Open untyped Hive boxes (using dynamic Maps as per our architecture)
+  await Hive.openBox(AppConstants.eventsBox);
+  await Hive.openBox(AppConstants.participantsBox);
+  await Hive.openBox(AppConstants.checkinsBox);
+  await Hive.openBox(AppConstants.syncQueueBox);
   await Hive.openBox(AppConstants.settingsBox);
 
   runApp(
@@ -51,13 +45,11 @@ class SmartCheckinApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final router = ref.watch(routerProvider);
-
     return MaterialApp.router(
-      title: AppConstants.appName,
+      title: 'Smart Check-in',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.darkTheme,
-      routerConfig: router,
+      routerConfig: appRouter,
     );
   }
 }
